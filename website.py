@@ -3,317 +3,267 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
+# ---------------- PAGE SETTINGS ----------------
 st.set_page_config(
     page_title="Universal AI Assistant",
     page_icon="🤖",
     layout="wide"
 )
 
-# CSS DESIGN
+# ---------------- DESIGN ----------------
 st.markdown("""
 <style>
 .stApp {
-    background-color: #ffffff !important;
+    background-color: #f7f9ff;
 }
-
-.stApp p,
-.stApp h1,
-.stApp h2,
-.stApp h3,
-.stApp h4,
-.stApp label,
-.stApp [data-testid="stMarkdownContainer"] {
-    color: #000000 !important;
+h1, h2, h3, p, label, .stMarkdown {
+    color: #172554 !important;
 }
-
-[data-testid="stSidebar"] {
-    background-color: #f5f7fb !important;
-}
-
-[data-testid="stChatMessage"] {
-    background-color: #f4f6fa !important;
-    border: 1px solid #e5e7eb;
-    border-radius: 14px;
-}
-
-[data-testid="stChatMessage"] p {
-    color: #000000 !important;
-}
-
-.stChatInput textarea,
-.stTextInput input,
-.stTextArea textarea {
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-    background-color: #ffffff !important;
-}
-
 .stButton button {
-    background-color: #4f46e5 !important;
-    color: #ffffff !important;
     border-radius: 10px;
-    border: none;
-}
-
-.feature-card {
-    background-color: #f4f6ff;
-    border: 1px solid #e4e7f5;
-    border-radius: 16px;
-    padding: 18px;
-    min-height: 125px;
-    margin-bottom: 10px;
-}
-
-.feature-card h3 {
-    color: #202040 !important;
-    font-size: 19px;
-}
-
-.feature-card p {
-    color: #333333 !important;
-    font-size: 14px;
-}
-
-.hero {
-    background: linear-gradient(120deg, #e8efff, #f8edff);
-    padding: 25px;
-    border-radius: 18px;
-    margin-bottom: 20px;
-}
-
-.hero h1 {
-    color: #171733 !important;
-    font-size: 34px;
-}
-
-.hero p {
-    color: #333333 !important;
-    font-size: 16px;
-}
-
-footer {
-    visibility: hidden;
+    font-weight: bold;
 }
 </style>
 """, unsafe_allow_html=True)
 
-
-# GEMINI CONNECTION
-API_KEY = st.secrets["GEMINI_API_KEY"]
-client = genai.Client(api_key=API_KEY)
+# ---------------- API CONNECTION ----------------
+try:
+    client = genai.Client(
+        api_key=st.secrets["GEMINI_API_KEY"]
+    )
+except Exception:
+    st.error("Gemini API key is missing. Please check Streamlit Secrets.")
+    st.stop()
 
 MODEL = "gemini-3.8-flash"
 
+# ---------------- AI FUNCTION ----------------
+def ask_ai(prompt, instruction):
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=instruction,
+            temperature=0.7
+        )
+    )
+    return response.text
 
-# AI INSTRUCTIONS
-SYSTEM_PROMPT = """
-You are Universal AI Assistant, a friendly, intelligent,
-helpful and multilingual AI assistant.
+# ---------------- HEADER ----------------
+st.title("🤖 Universal AI Assistant")
+st.write("Your smart learning and everyday AI companion.")
+st.divider()
 
-You are designed for everyone:
-children, school students, intermediate students,
-degree students, B.Tech students, teachers,
-job seekers, professionals, business owners and
-general users.
-
-IMPORTANT RULES:
-
-1. Answer questions on a wide variety of topics.
-2. Reply in the same language used by the user.
-3. Understand Telugu, English, Hindi and other languages.
-4. If the user mixes languages, reply naturally.
-5. Explain difficult topics in simple words.
-6. For mathematics, show step-by-step solutions.
-7. Help with science, history, geography, GK,
-   technology, programming, education and careers.
-8. Help with writing, ideas, creativity and everyday questions.
-9. Give detailed answers when needed and short answers
-   when the question is simple.
-10. Remember the conversation context for follow-up questions.
-11. Never restrict answers only to school subjects.
-12. Be polite, patient and encouraging.
-13. If unsure about a fact, say so honestly.
-14. Do not invent current news or live information.
-15. Make your answers useful and easy to understand.
-
-You are a general-purpose assistant for all users.
-"""
-
-
-# HEADER
-st.markdown("""
-<div class="hero">
-    <h1>🤖 Universal AI Assistant</h1>
-    <p>
-        Ask anything. Learn anything. Create anything.
-        Your intelligent assistant for everyone!
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-
-# HERO IMAGE
-st.image(
-    "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1400",
-    use_container_width=True
+st.info(
+    "For Students • Teachers • Professionals • Job Seekers • Everyone"
 )
 
+# ---------------- TABS ----------------
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    "💬 AI Chatbot",
+    "📝 Notes Summarizer",
+    "⭐ Important Points",
+    "🔑 Keywords",
+    "📚 Study Tips",
+    "🌟 Motivation"
+])
 
-# FEATURES
-st.markdown("## ✨ What can I help you with?")
+# ---------------- 1. CHATBOT ----------------
+with tab1:
+    st.header("💬 Ask Anything")
 
-col1, col2, col3 = st.columns(3)
+    st.write("Ask questions in your preferred language.")
 
-with col1:
-    st.markdown("""
-    <div class="feature-card">
-        <h3>📚 Education</h3>
-        <p>Learn school, college and university subjects.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
 
-with col2:
-    st.markdown("""
-    <div class="feature-card">
-        <h3>🧮 Maths & Science</h3>
-        <p>Understand concepts with step-by-step explanations.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
 
-with col3:
-    st.markdown("""
-    <div class="feature-card">
-        <h3>💻 Technology</h3>
-        <p>Explore AI, coding, computers and technology.</p>
-    </div>
-    """, unsafe_allow_html=True)
+    question = st.chat_input("Type your question here...")
 
-col4, col5, col6 = st.columns(3)
+    if question:
+        st.session_state.messages.append({
+            "role": "user",
+            "content": question
+        })
 
-with col4:
-    st.markdown("""
-    <div class="feature-card">
-        <h3>💼 Career</h3>
-        <p>Get guidance for jobs, interviews and careers.</p>
-    </div>
-    """, unsafe_allow_html=True)
+        with st.chat_message("user"):
+            st.markdown(question)
 
-with col5:
-    st.markdown("""
-    <div class="feature-card">
-        <h3>✍️ Creativity</h3>
-        <p>Create stories, captions, ideas and content.</p>
-    </div>
-    """, unsafe_allow_html=True)
+        with st.chat_message("assistant"):
+            with st.spinner("Thinking..."):
+                try:
+                    history = "\n".join([
+                        f'{m["role"]}: {m["content"]}'
+                        for m in st.session_state.messages[-10:]
+                    ])
 
-with col6:
-    st.markdown("""
-    <div class="feature-card">
-        <h3>🌍 General Questions</h3>
-        <p>Ask everyday questions about any topic.</p>
-    </div>
-    """, unsafe_allow_html=True)
+                    answer = ask_ai(
+                        history,
+                        "You are a helpful universal AI assistant. "
+                        "Answer questions on any topic clearly and accurately. "
+                        "Reply in the same language used by the user. "
+                        "Explain difficult topics in simple words. "
+                        "Give step-by-step solutions for mathematics. "
+                        "Be helpful to students, teachers and people of all ages."
+                    )
 
+                    st.markdown(answer)
 
-# CHATBOT
-st.markdown("---")
-st.markdown("## 💬 Chat with Your AI Assistant")
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": answer
+                    })
 
-st.caption(
-    "Ask your question in Telugu, English, Hindi or any language."
-)
+                except Exception as e:
+                    st.error(f"Something went wrong: {e}")
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+    if st.button("🗑️ Clear Chat"):
+        st.session_state.messages = []
+        st.rerun()
 
+# ---------------- 2. NOTES SUMMARIZER ----------------
+with tab2:
+    st.header("📝 Notes Summarizer")
+    st.write("Convert long notes into short and easy summaries.")
 
-# CLEAR CHAT
-if st.button("🗑️ Clear Chat"):
-    st.session_state.messages = []
-    st.rerun()
+    notes = st.text_area(
+        "Paste your notes here:",
+        height=200,
+        key="summary_notes"
+    )
 
+    if st.button("Summarize Notes"):
+        if notes.strip():
+            with st.spinner("Summarizing your notes..."):
+                try:
+                    result = ask_ai(
+                        notes,
+                        "Summarize these notes in simple language. "
+                        "Use clear headings and bullet points. "
+                        "Keep all important information. "
+                        "Reply in the same language as the notes."
+                    )
+                    st.subheader("Your Summary")
+                    st.markdown(result)
+                except Exception as e:
+                    st.error(f"Error: {e}")
+        else:
+            st.warning("Please enter your notes first.")
 
-# DISPLAY CHAT HISTORY
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+# ---------------- 3. IMPORTANT POINTS ----------------
+with tab3:
+    st.header("⭐ Important Points Finder")
+    st.write("Find the most important points from your text.")
 
+    text_input = st.text_area(
+        "Enter your lesson or topic:",
+        height=200,
+        key="important_text"
+    )
 
-# USER INPUT
-user_prompt = st.chat_input("Type your question here...")
+    if st.button("Find Important Points"):
+        if text_input.strip():
+            with st.spinner("Finding important points..."):
+                try:
+                    result = ask_ai(
+                        text_input,
+                        "Extract the most important points from this text. "
+                        "Present them as numbered points with short explanations. "
+                        "Do not miss key facts. Use the same language as the input."
+                    )
+                    st.subheader("Important Points")
+                    st.markdown(result)
+                except Exception as e:
+                    st.error(f"Error: {e}")
+        else:
+            st.warning("Please enter some text.")
 
+# ---------------- 4. KEYWORDS ----------------
+with tab4:
+    st.header("🔑 Important Keywords")
+    st.write("Discover important words and their meanings.")
 
-# GENERATE AI ANSWER
-if user_prompt:
+    keyword_text = st.text_area(
+        "Enter your topic or notes:",
+        height=200,
+        key="keyword_text"
+    )
 
-    st.session_state.messages.append({
-        "role": "user",
-        "content": user_prompt
-    })
+    if st.button("Find Keywords"):
+        if keyword_text.strip():
+            with st.spinner("Finding keywords..."):
+                try:
+                    result = ask_ai(
+                        keyword_text,
+                        "Find the important keywords in this text. "
+                        "Give a simple meaning and a short explanation "
+                        "for each keyword. Use the same language as the input."
+                    )
+                    st.subheader("Important Keywords")
+                    st.markdown(result)
+                except Exception as e:
+                    st.error(f"Error: {e}")
+        else:
+            st.warning("Please enter some text.")
 
-    with st.chat_message("user"):
-        st.markdown(user_prompt)
+# ---------------- 5. STUDY TIPS ----------------
+with tab5:
+    st.header("📚 Smart Study Tips")
+    st.write("Get helpful study guidance for your learning goals.")
 
-    with st.chat_message("assistant"):
+    study_topic = st.text_input(
+        "What do you want study tips for?"
+    )
 
-        with st.spinner("🤖 Thinking..."):
+    if st.button("Get Study Tips"):
+        if study_topic.strip():
+            with st.spinner("Preparing your study tips..."):
+                try:
+                    result = ask_ai(
+                        study_topic,
+                        "Give practical, easy-to-follow study tips. "
+                        "Use a numbered list and simple language. "
+                        "Reply in the same language as the user's question."
+                    )
+                    st.subheader("Your Study Tips")
+                    st.markdown(result)
+                except Exception as e:
+                    st.error(f"Error: {e}")
+        else:
+            st.warning("Please enter a subject or goal.")
 
+# ---------------- 6. MOTIVATION ----------------
+with tab6:
+    st.header("🌟 Daily Motivation")
+    st.write("A little motivation can make a big difference!")
+
+    motivation_topic = st.text_input(
+        "What do you need motivation for?",
+        key="motivation_topic"
+    )
+
+    if st.button("Inspire Me"):
+        with st.spinner("Finding the right words..."):
             try:
-                conversation = []
+                topic = motivation_topic.strip() or "daily life and personal growth"
 
-                for message in st.session_state.messages:
-                    role = (
-                        "user"
-                        if message["role"] == "user"
-                        else "model"
-                    )
-
-                    conversation.append(
-                        types.Content(
-                            role=role,
-                            parts=[
-                                types.Part.from_text(
-                                    text=message["content"]
-                                )
-                            ]
-                        )
-                    )
-
-                response = client.models.generate_content(
-                    model=MODEL,
-                    contents=conversation,
-                    config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
-                        temperature=0.7
-                    )
+                result = ask_ai(
+                    topic,
+                    "Write a meaningful and positive motivational message. "
+                    "Make it encouraging, practical and original. "
+                    "Reply in the same language as the user's input."
                 )
-
-                answer = response.text
-
-                if not answer:
-                    answer = (
-                        "Sorry, I could not generate an answer. "
-                        "Please try again."
-                    )
-
-                st.markdown(answer)
-
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": answer
-                })
-
+                st.subheader("A Message for You")
+                st.markdown(result)
             except Exception as e:
-                st.error(
-                    "Something went wrong. Please try again."
-                )
-                st.caption(str(e))
+                st.error(f"Error: {e}")
 
-
-# FOOTER
-st.markdown("---")
-
+# ---------------- FOOTER ----------------
+st.divider()
 st.markdown(
-    "<center>❤️ Made with AI | Universal AI Assistant</center>",
+    "<center>🤖 Universal AI Assistant | Learn • Explore • Grow</center>",
     unsafe_allow_html=True
 )
