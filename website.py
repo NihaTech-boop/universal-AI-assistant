@@ -7,8 +7,10 @@ from google.genai import types
 st.set_page_config(
     page_title="Universal AI Assistant",
     page_icon="🤖",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
+
 
 # ---------------- DESIGN ----------------
 st.markdown("""
