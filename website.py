@@ -3,269 +3,473 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
-# ---------------- PAGE SETTINGS ----------------
+# -----------------------------------
+# PAGE SETTINGS
+# -----------------------------------
 st.set_page_config(
     page_title="Universal AI Assistant",
     page_icon="🤖",
-    layout="wide",
-    initial_sidebar_state="expanded",
+    layout="wide"
 )
 
+MODEL_NAME = "gemini-3.8-flash"
 
-# ---------------- DESIGN ----------------
+# -----------------------------------
+# GEMINI API CONNECTION
+# -----------------------------------
+try:
+    API_KEY = st.secrets["GEMINI_API_KEY"]
+    client = genai.Client(api_key=API_KEY)
+except Exception:
+    client = None
+
+# -----------------------------------
+# BEAUTIFUL DARK THEME
+# -----------------------------------
 st.markdown("""
 <style>
 .stApp {
-    background-color: #f7f9ff;
+    background: linear-gradient(135deg, #050711, #10172b, #080b18);
+    color: #ffffff !important;
 }
-h1, h2, h3, p, label, .stMarkdown {
-    color: #172554 !important;
+
+[data-testid="stAppViewContainer"],
+[data-testid="stHeader"],
+[data-testid="stSidebar"] {
+    background-color: #080d1b !important;
 }
-.stButton button {
-    border-radius: 10px;
-    font-weight: bold;
+
+html, body, p, label, span, li,
+h1, h2, h3, h4, h5, h6,
+.stMarkdown, .stMarkdown p {
+    color: #ffffff !important;
 }
+
+[data-testid="stWidgetLabel"] p {
+    color: #ffffff !important;
+}
+
+.stTextArea textarea,
+.stTextInput input,
+.stChatInput textarea {
+    background-color: #171f35 !important;
+    color: #ffffff !important;
+    border: 1px solid #6475a5 !important;
+    border-radius: 12px !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.stTextArea textarea::placeholder,
+.stTextInput input::placeholder {
+    color: #c5cce0 !important;
+}
+
+.stButton > button {
+    background: linear-gradient(90deg, #6558e8, #168bd5) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    font-weight: bold !important;
+    padding: 10px 18px !important;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(90deg, #887aff, #27b4ef) !important;
+    color: #ffffff !important;
+    border: 1px solid #ffffff !important;
+}
+
+button[data-baseweb="tab"] {
+    color: #ffffff !important;
+    background-color: #141c31 !important;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #ffffff !important;
+    background-color: #5546bb !important;
+}
+
+[data-testid="stChatMessage"] {
+    background-color: #151e34 !important;
+    border: 1px solid #354467 !important;
+    border-radius: 15px !important;
+}
+
+[data-testid="stChatMessage"] p {
+    color: #ffffff !important;
+}
+
+.hero-card {
+    background: linear-gradient(120deg, #24205b, #123c63, #17213e);
+    padding: 30px 20px;
+    border-radius: 20px;
+    border: 1px solid #6475c9;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.hero-card h1 {
+    color: #ffffff !important;
+    font-size: 34px;
+}
+
+.hero-card p {
+    color: #ffffff !important;
+    font-size: 16px;
+}
+
+.feature-card {
+    background: #151e34;
+    border: 1px solid #39496e;
+    border-radius: 15px;
+    padding: 18px;
+    margin-bottom: 12px;
+}
+
+.feature-card h3 {
+    color: #ffffff !important;
+}
+
+.feature-card p {
+    color: #e4e9ff !important;
+}
+
+hr {
+    border-color: #465579 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- API CONNECTION ----------------
-try:
-    client = genai.Client(
-        api_key=st.secrets["GEMINI_API_KEY"]
-    )
-except Exception:
-    st.error("Gemini API key is missing. Please check Streamlit Secrets.")
-    st.stop()
+# -----------------------------------
+# AI RESPONSE FUNCTION
+# -----------------------------------
+def ask_ai(prompt, instruction, max_tokens=1500):
+    if client is None:
+        return "Gemini API key not found. Please check Streamlit Secrets."
 
-MODEL = "gemini-3.8-flash"
-
-# ---------------- AI FUNCTION ----------------
-def ask_ai(prompt, instruction):
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=instruction,
-            temperature=0.7
+    try:
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=instruction,
+                temperature=0.6,
+                max_output_tokens=max_tokens
+            )
         )
-    )
-    return response.text
 
-# ---------------- HEADER ----------------
-st.title("🤖 Universal AI Assistant")
-st.write("Your smart learning and everyday AI companion.")
-st.divider()
+        if response.text:
+            return response.text.strip()
 
-st.info(
-    "For Students • Teachers • Professionals • Job Seekers • Everyone"
+        return "I could not generate a response. Please try again."
+
+    except Exception as e:
+        return f"Sorry, something went wrong: {str(e)}"
+
+
+# -----------------------------------
+# HEADER
+# -----------------------------------
+st.markdown("""
+<div class="hero-card">
+    <h1>🤖 Universal AI Assistant</h1>
+    <p>Your Smart AI Companion for Learning, Creativity and Everyday Life</p>
+    <p>✨ Ask Anything • Learn Anything • Create Anything ✨</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown(
+    "Welcome! Ask questions in your preferred language and explore all the AI tools."
 )
 
-# ---------------- TABS ----------------
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+# -----------------------------------
+# FEATURE TABS
+# -----------------------------------
+tabs = st.tabs([
     "💬 AI Chatbot",
     "📝 Notes Summarizer",
     "⭐ Important Points",
-    "🔑 Keywords",
+    "🔑 Important Keywords",
     "📚 Study Tips",
-    "🌟 Motivation"
+    "💡 Motivation"
 ])
 
-# ---------------- 1. CHATBOT ----------------
-with tab1:
-    st.header("💬 Ask Anything")
+# -----------------------------------
+# TAB 1: UNIVERSAL AI CHATBOT
+# -----------------------------------
+with tabs[0]:
 
-    st.write("Ask questions in your preferred language.")
+    st.subheader("💬 Talk to Your AI Assistant")
+
+    st.write(
+        "Ask questions about education, science, technology, "
+        "coding, business, career, creativity, or everyday life."
+    )
 
     if "messages" not in st.session_state:
         st.session_state.messages = []
+
+    if st.button("🗑️ Clear Chat", key="clear_chat"):
+        st.session_state.messages = []
+        st.rerun()
 
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
 
-    question = st.chat_input("Type your question here...")
+    user_question = st.chat_input("Ask me anything...")
 
-    if question:
+    if user_question:
         st.session_state.messages.append({
             "role": "user",
-            "content": question
+            "content": user_question
         })
 
         with st.chat_message("user"):
-            st.markdown(question)
+            st.markdown(user_question)
+
+        history = st.session_state.messages[-12:]
+
+        conversation = "\n".join(
+            [
+                ("User: " if item["role"] == "user" else "Assistant: ")
+                + item["content"]
+                for item in history
+            ]
+        )
+
+        instruction = """
+        You are Universal AI Assistant, a friendly and intelligent
+        general-purpose AI assistant.
+
+        Answer questions on a wide range of topics including education,
+        science, technology, mathematics, programming, business,
+        careers, creativity and everyday life.
+
+        Reply in the same language the user uses.
+        Support Telugu, English and other languages.
+
+        Explain difficult topics in simple words.
+        Give step-by-step solutions for mathematics.
+        Use examples when useful.
+        Be friendly, clear, accurate and helpful.
+        Do not give generic placeholder answers.
+        """
 
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
-                try:
-                    history = "\n".join([
-                        f'{m["role"]}: {m["content"]}'
-                        for m in st.session_state.messages[-10:]
-                    ])
+                answer = ask_ai(
+                    conversation,
+                    instruction,
+                    max_tokens=2000
+                )
+                st.markdown(answer)
 
-                    answer = ask_ai(
-                        history,
-                        "You are a helpful universal AI assistant. "
-                        "Answer questions on any topic clearly and accurately. "
-                        "Reply in the same language used by the user. "
-                        "Explain difficult topics in simple words. "
-                        "Give step-by-step solutions for mathematics. "
-                        "Be helpful to students, teachers and people of all ages."
-                    )
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer
+        })
 
-                    st.markdown(answer)
 
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": answer
-                    })
+# -----------------------------------
+# TAB 2: NOTES SUMMARIZER
+# -----------------------------------
+with tabs[1]:
 
-                except Exception as e:
-                    st.error(f"Something went wrong: {e}")
-
-    if st.button("🗑️ Clear Chat"):
-        st.session_state.messages = []
-        st.rerun()
-
-# ---------------- 2. NOTES SUMMARIZER ----------------
-with tab2:
-    st.header("📝 Notes Summarizer")
-    st.write("Convert long notes into short and easy summaries.")
+    st.subheader("📝 Notes Summarizer")
 
     notes = st.text_area(
         "Paste your notes here:",
-        height=200,
-        key="summary_notes"
+        height=220,
+        placeholder="Enter your study notes..."
     )
 
-    if st.button("Summarize Notes"):
+    if st.button("✨ Summarize Notes", key="summarize"):
         if notes.strip():
+
             with st.spinner("Summarizing your notes..."):
-                try:
-                    result = ask_ai(
-                        notes,
-                        "Summarize these notes in simple language. "
-                        "Use clear headings and bullet points. "
-                        "Keep all important information. "
-                        "Reply in the same language as the notes."
-                    )
-                    st.subheader("Your Summary")
-                    st.markdown(result)
-                except Exception as e:
-                    st.error(f"Error: {e}")
+                result = ask_ai(
+                    notes,
+                    """
+                    Summarize these notes in clear and simple language.
+                    Include the main ideas, important facts and headings.
+                    Preserve important information.
+                    Reply in the same language as the notes.
+                    """
+                )
+
+            st.markdown("### 📋 Summary")
+            st.markdown(result)
+
         else:
             st.warning("Please enter your notes first.")
 
-# ---------------- 3. IMPORTANT POINTS ----------------
-with tab3:
-    st.header("⭐ Important Points Finder")
-    st.write("Find the most important points from your text.")
 
-    text_input = st.text_area(
-        "Enter your lesson or topic:",
-        height=200,
-        key="important_text"
+# -----------------------------------
+# TAB 3: IMPORTANT POINTS
+# -----------------------------------
+with tabs[2]:
+
+    st.subheader("⭐ Important Points")
+
+    chapter = st.text_area(
+        "Paste your chapter or topic:",
+        height=220,
+        placeholder="Enter your chapter content..."
     )
 
-    if st.button("Find Important Points"):
-        if text_input.strip():
-            with st.spinner("Finding important points..."):
-                try:
-                    result = ask_ai(
-                        text_input,
-                        "Extract the most important points from this text. "
-                        "Present them as numbered points with short explanations. "
-                        "Do not miss key facts. Use the same language as the input."
-                    )
-                    st.subheader("Important Points")
-                    st.markdown(result)
-                except Exception as e:
-                    st.error(f"Error: {e}")
-        else:
-            st.warning("Please enter some text.")
+    if st.button("⭐ Find Important Points", key="points"):
+        if chapter.strip():
 
-# ---------------- 4. KEYWORDS ----------------
-with tab4:
-    st.header("🔑 Important Keywords")
-    st.write("Discover important words and their meanings.")
+            with st.spinner("Finding important points..."):
+                result = ask_ai(
+                    chapter,
+                    """
+                    Extract the most important points from this content.
+                    Present them as numbered bullet points.
+                    Keep them useful for exam preparation.
+                    Use simple language and reply in the same language.
+                    """
+                )
+
+            st.markdown("### 🎯 Important Points")
+            st.markdown(result)
+
+        else:
+            st.warning("Please enter some content first.")
+
+
+# -----------------------------------
+# TAB 4: IMPORTANT KEYWORDS
+# -----------------------------------
+with tabs[3]:
+
+    st.subheader("🔑 Important Keywords")
 
     keyword_text = st.text_area(
         "Enter your topic or notes:",
-        height=200,
-        key="keyword_text"
+        height=220,
+        placeholder="Paste your notes or topic here..."
     )
 
-    if st.button("Find Keywords"):
+    if st.button("🔍 Find Keywords", key="keywords"):
         if keyword_text.strip():
+
             with st.spinner("Finding keywords..."):
-                try:
-                    result = ask_ai(
-                        keyword_text,
-                        "Find the important keywords in this text. "
-                        "Give a simple meaning and a short explanation "
-                        "for each keyword. Use the same language as the input."
-                    )
-                    st.subheader("Important Keywords")
-                    st.markdown(result)
-                except Exception as e:
-                    st.error(f"Error: {e}")
-        else:
-            st.warning("Please enter some text.")
-
-# ---------------- 5. STUDY TIPS ----------------
-with tab5:
-    st.header("📚 Smart Study Tips")
-    st.write("Get helpful study guidance for your learning goals.")
-
-    study_topic = st.text_input(
-        "What do you want study tips for?"
-    )
-
-    if st.button("Get Study Tips"):
-        if study_topic.strip():
-            with st.spinner("Preparing your study tips..."):
-                try:
-                    result = ask_ai(
-                        study_topic,
-                        "Give practical, easy-to-follow study tips. "
-                        "Use a numbered list and simple language. "
-                        "Reply in the same language as the user's question."
-                    )
-                    st.subheader("Your Study Tips")
-                    st.markdown(result)
-                except Exception as e:
-                    st.error(f"Error: {e}")
-        else:
-            st.warning("Please enter a subject or goal.")
-
-# ---------------- 6. MOTIVATION ----------------
-with tab6:
-    st.header("🌟 Daily Motivation")
-    st.write("A little motivation can make a big difference!")
-
-    motivation_topic = st.text_input(
-        "What do you need motivation for?",
-        key="motivation_topic"
-    )
-
-    if st.button("Inspire Me"):
-        with st.spinner("Finding the right words..."):
-            try:
-                topic = motivation_topic.strip() or "daily life and personal growth"
-
                 result = ask_ai(
-                    topic,
-                    "Write a meaningful and positive motivational message. "
-                    "Make it encouraging, practical and original. "
-                    "Reply in the same language as the user's input."
+                    keyword_text,
+                    """
+                    Identify important keywords and their meanings.
+                    Present them in an easy-to-read list.
+                    Explain difficult terms simply.
+                    Reply in the same language as the input.
+                    """
                 )
-                st.subheader("A Message for You")
-                st.markdown(result)
-            except Exception as e:
-                st.error(f"Error: {e}")
 
-# ---------------- FOOTER ----------------
-st.divider()
-st.markdown(
-    "<center>🤖 Universal AI Assistant | Learn • Explore • Grow</center>",
-    unsafe_allow_html=True
-)
+            st.markdown("### 🔑 Important Keywords")
+            st.markdown(result)
+
+        else:
+            st.warning("Please enter some content first.")
+
+
+# -----------------------------------
+# TAB 5: STUDY TIPS
+# -----------------------------------
+with tabs[4]:
+
+    st.subheader("📚 Personalized Study Tips")
+
+    subject = st.text_input(
+        "Enter your subject:",
+        placeholder="Example: Mathematics, Science, English"
+    )
+
+    study_goal = st.text_area(
+        "What do you want to achieve?",
+        placeholder="Example: Prepare for exams, improve understanding..."
+    )
+
+    if st.button("📖 Get Study Tips", key="study_tips"):
+        if subject.strip():
+
+            prompt = (
+                f"Subject: {subject}\n"
+                f"Study goal: {study_goal}"
+            )
+
+            with st.spinner("Preparing your study plan..."):
+                result = ask_ai(
+                    prompt,
+                    """
+                    Act as a helpful study mentor.
+                    Give practical study tips, a simple study plan,
+                    revision techniques and useful suggestions.
+                    Keep the advice encouraging and easy to follow.
+                    Reply in the same language as the user.
+                    """
+                )
+
+            st.markdown("### 📚 Your Study Plan")
+            st.markdown(result)
+
+        else:
+            st.warning("Please enter a subject first.")
+
+
+# -----------------------------------
+# TAB 6: MOTIVATION
+# -----------------------------------
+with tabs[5]:
+
+    st.subheader("💡 Daily Motivation")
+
+    name = st.text_input(
+        "Your name (optional):",
+        placeholder="Enter your name"
+    )
+
+    goal = st.text_area(
+        "What is your dream or goal?",
+        placeholder="Tell us what you want to achieve..."
+    )
+
+    if st.button("💖 Motivate Me", key="motivation"):
+        prompt = (
+            f"Name: {name}\n"
+            f"Dream or goal: {goal}"
+        )
+
+        with st.spinner("Creating your motivation..."):
+            result = ask_ai(
+                prompt,
+                """
+                You are a positive and inspiring motivational mentor.
+                Give a meaningful, personalized motivational message.
+                Include practical encouragement and one small action
+                the person can take today.
+                Reply in the same language as the user.
+                """
+            )
+
+        st.markdown("### 🌟 Your Motivation")
+        st.markdown(result)
+
+
+# -----------------------------------
+# FOOTER
+# -----------------------------------
+st.markdown("---")
+
+st.markdown("""
+<div style="text-align:center; padding:15px;">
+    <h3 style="color:white;">🤖 Universal AI Assistant</h3>
+    <p style="color:#dce5ff;">
+        Learn • Explore • Create • Grow
+    </p>
+    <p style="color:#aebce0;">
+        Powered by Google Gemini AI
+    </p>
+</div>
+""", unsafe_allow_html=True)
